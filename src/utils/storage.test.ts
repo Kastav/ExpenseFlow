@@ -70,6 +70,7 @@ const mockStorage: Record<string, string> = {};
 if (typeof (globalThis as any).document === 'undefined') {
   (globalThis as any).document = {
     createElement: (_tag: string) => ({
+      style: {},
       setAttribute: (_k: string, _v: string) => {},
       click: () => {},
     }),
