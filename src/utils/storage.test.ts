@@ -924,11 +924,11 @@ function runTests() {
   console.log('✔ Test 45 Passed: Transaction date coverage helper formats single, multi, and empty date ranges accurately');
 
   // Test 46: Empty Transaction Export Handling
-  const emptyExport = exportTransactionsCSV([], 'USD');
+  const emptyExport = await exportTransactionsCSV([], 'USD');
   console.assert(emptyExport.success === false, 'Test 46a Failed: Empty export should return success: false');
   console.assert(emptyExport.recordCount === 0, 'Test 46b Failed: Empty export recordCount should be 0');
   console.assert(Boolean(emptyExport.errorMessage), 'Test 46c Failed: Empty export should provide error message');
-  console.assert(downloadTransactionsCSV([], 'USD') === false, 'Test 46d Failed: Boolean wrapper should return false');
+  console.assert((await downloadTransactionsCSV([], 'USD')) === false, 'Test 46d Failed: Boolean wrapper should return false');
   console.log('✔ Test 46 Passed: Empty transaction list export handled gracefully without generating empty files');
 
   // Test 47: Full CSV Export Quality & Filename Standard
@@ -954,7 +954,7 @@ function runTests() {
       updatedAt: 200,
     },
   ];
-  const exportRes = exportTransactionsCSV(fullExportList, 'EUR');
+  const exportRes = await exportTransactionsCSV(fullExportList, 'EUR');
   console.assert(exportRes.success === true, 'Test 47a Failed: Export should succeed');
   console.assert(exportRes.recordCount === 2, 'Test 47b Failed: Record count should be 2');
   console.assert(
@@ -965,7 +965,7 @@ function runTests() {
     Boolean(exportRes.filename && exportRes.filename.endsWith('.csv')),
     `Test 47d Failed: Filename should end with .csv`
   );
-  console.assert(downloadTransactionsCSV(fullExportList, 'EUR') === true, 'Test 47e Failed: Boolean wrapper should return true');
+  console.assert((await downloadTransactionsCSV(fullExportList, 'EUR')) === true, 'Test 47e Failed: Boolean wrapper should return true');
   console.log('✔ Test 47 Passed: Full CSV export generates descriptive filename, preserves all records, and executes successfully');
 
   // Test 48: Country Flag Emoji Regional Indicator Conversion
@@ -1982,7 +1982,7 @@ function runTests() {
   console.log('\n=== All 86 Storage Resilience, International Datasets, Onboarding, CSV Export, Voice Category Intelligence, Date Picker, Daily Allowance, Historical Aggregation, 45-Day Pacing Partition, Challenge Transparency & Premium Packaging Tests Passed Successfully ===');
 }
 
-runTests();
+runTests().catch((error) => { console.error('Storage test suite failed:', error); process.exitCode = 1; });
 
 
 
