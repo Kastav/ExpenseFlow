@@ -238,7 +238,7 @@ export async function exportTransactionsCSV(
     );
 
     // Prepend UTF-8 BOM so spreadsheet apps render international characters correctly.
-    const csvWithBom = `\\uFEFF${csvContent}`;
+    const csvWithBom = `\uFEFF${csvContent}`;
     const filename = `ExpenseFlow_Transactions_${currency}_${getTodayDateString()}.csv`;
 
     if (Capacitor.isNativePlatform()) {
