@@ -1,4 +1,6 @@
 import { Expense, CurrencyCode, SUPPORTED_CURRENCIES } from '../types/expense';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { getCurrencyDetails } from '../data/geoCurrencies';
 
 /**
@@ -197,10 +199,10 @@ export function getTransactionsDateRange(transactions: Expense[]): {
  * - Descriptive filename containing "ExpenseFlow", active currency, and export date.
  * - Preserves exact recorded transaction numbers without conversion.
  */
-export function exportTransactionsCSV(
+export async function exportTransactionsCSV(
   transactions: Expense[],
   currency: CurrencyCode = 'USD'
-): ExportCSVResult {
+): Promise<ExportCSVResult> {
   if (typeof document === 'undefined' || typeof URL === 'undefined') {
     return {
       success: false,
@@ -235,17 +237,33 @@ export function exportTransactionsCSV(
       '\r\n'
     );
 
-    // Prepend UTF-8 BOM (\uFEFF) so Microsoft Excel, Apple Numbers, and Google Sheets open international characters properly
-    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    // Prepend UTF-8 BOM so spreadsheet apps render international characters correctly.
+    const csvWithBom = `\\uFEFF${csvContent}`;
     const filename = `ExpenseFlow_Transactions_${currency}_${getTodayDateString()}.csv`;
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+
+    if (Capacitor.isNativePlatform()) {
+      // Android WebView does not reliably handle HTML download links for Blob URLs.
+      // Save through the native Filesystem plugin and report success only after it completes.
+      await Filesystem.writeFile({
+        path: filename,
+        data: csvWithBom,
+        directory: Directory.Documents,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      });
+    } else {
+      const blob = new Blob([csvWithBom], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      // Delay revocation so the browser can consume the Blob URL.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
     return {
       success: true,
@@ -265,9 +283,9 @@ export function exportTransactionsCSV(
 /**
  * Generate CSV text and trigger download for the user (backwards-compatible boolean wrapper).
  */
-export function downloadTransactionsCSV(
+export async function downloadTransactionsCSV(
   transactions: Expense[],
   currency: CurrencyCode = 'USD'
-): boolean {
-  return exportTransactionsCSV(transactions, currency).success;
+): Promise<boolean> {
+  return (await exportTransactionsCSV(transactions, currency)).success;
 }
