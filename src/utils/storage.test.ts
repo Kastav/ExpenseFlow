@@ -118,7 +118,7 @@ const BUDGET_KEY = 'expenseflow_budget_v1';
 const PLAN_KEY = 'expenseflow_plan_v1';
 const CURRENCY_KEY = 'expenseflow_currency_preference_v1';
 
-function runTests() {
+async function runTests(): Promise<void> {
   console.log('=== Starting Complete Storage Resilience Tests ===\n');
 
   // ==========================================
