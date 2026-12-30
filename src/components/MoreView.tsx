@@ -119,7 +119,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
 
   const dateRangeInfo = useMemo(() => getTransactionsDateRange(transactions), [transactions]);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (isExporting) return;
 
     if (transactions.length === 0) {
@@ -132,27 +132,24 @@ export const MoreView: React.FC<MoreViewProps> = ({
     setExportStatus(null);
     setExportResult(null);
 
-    // Prevent duplicate clicks and provide tactile feedback
-    setTimeout(() => {
-      try {
-        const res = exportTransactionsCSV(transactions, currency);
-        if (res.success && res.filename) {
-          setExportStatus('success');
-          setExportResult({ filename: res.filename, count: res.recordCount });
-          setTimeout(() => setExportStatus(null), 5000);
-        } else {
-          setExportStatus('error');
-          setExportResult({ errorMessage: res.errorMessage || 'Export failed.' });
-        }
-      } catch (err) {
+    try {
+      const res = await exportTransactionsCSV(transactions, currency);
+      if (res.success && res.filename) {
+        setExportStatus('success');
+        setExportResult({ filename: res.filename, count: res.recordCount });
+        setTimeout(() => setExportStatus(null), 5000);
+      } else {
         setExportStatus('error');
-        setExportResult({
-          errorMessage: err instanceof Error ? err.message : 'An unexpected error occurred during export.',
-        });
-      } finally {
-        setIsExporting(false);
+        setExportResult({ errorMessage: res.errorMessage || 'Export failed.' });
       }
-    }, 100);
+    } catch (err) {
+      setExportStatus('error');
+      setExportResult({
+        errorMessage: err instanceof Error ? err.message : 'Unable to save the CSV file.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
